@@ -24,9 +24,9 @@ interface alu_32_bit;
     logic [31:0] a, b;
     logic [1:0] alu_op;
     logic [31:0] y;
-    logic n, z, c;
+    logic n, z, c, v;
     logic clk;
     
-    modport modul(input a, b, alu_op, output y, n, z, c);
-    modport tb(input y, n, z, c, clk, output a, b, alu_op);
+    modport modul(input a, b, alu_op, output y, n, z, c, v);
+    modport tb(input y, n, z, c, v, clk, output a, b, alu_op);
 endinterface

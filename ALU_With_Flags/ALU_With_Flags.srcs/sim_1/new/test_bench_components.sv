@@ -23,7 +23,9 @@ class transaction;
     rand logic [31:0] a, b;
     randc logic [1:0] operation;
     logic [31:0] y;
-    logic n, z, c;
+    logic n, z, c, v;
+    
+    
     
 endclass
 
@@ -97,6 +99,7 @@ class monitor;
         tr.n = intf.n;
         tr.z = intf.z;
         tr.c = intf.c;
+        tr.v = intf.v;
         
         mon2scr.put(tr);
         end
@@ -111,7 +114,7 @@ class scoreboard;
     int x = 0;
     logic [31:0] expected;
     logic carry;
-    logic e_n, e_z, e_c;
+    logic e_n, e_z, e_c, e_v;
     
     function new(mailbox mbx);
         mon2scr = mbx;
@@ -124,9 +127,9 @@ class scoreboard;
         
         case(tr.operation)
             2'b00: {carry,expected} = tr.a + tr.b;
-            2'b01: expected = tr.a - tr.b;
-            2'b10: expected = tr.a & tr.b;
-            2'b11: expected = tr.a | tr.b;
+            2'b01: {carry,expected} = {1'b0,tr.a} - {1'b0,tr.b};
+            2'b10: begin expected = tr.a & tr.b; carry = 1'b0; end
+            2'b11: begin expected = tr.a | tr.b; carry = 1'b0; end
         endcase
         
         
@@ -134,19 +137,29 @@ class scoreboard;
         e_z = ~|(expected);
         e_c = (carry==1);
         
-        if(expected === tr.y && e_n === tr.n && e_z === tr.z && e_c === tr.c) begin
-            $display("[test: %0d]\t a = %0d\t b = %0d\t op = %0d\t y = %0d\t n = %b\t z = %b\t c = %b\t |status: Pass",
-            x, tr.a, tr.b, tr.operation, tr.y, tr.n, tr.z, tr.c);
+        if(tr.operation == 2'b00) 
+            e_v = (tr.a[31] & tr.b[31] & ~expected[31]) | (~tr.a[31] & ~tr.b[31] & expected[31]);
+        
+        else if(tr.operation == 2'b01)
+            e_v = (tr.a[31] & ~tr.b[31] & ~expected[31]) | (~tr.a[31] & tr.b[31] & expected[31]);
             
+        else 
+            e_v = 1'b0;
+        
+        if(expected === tr.y && e_n === tr.n && e_z === tr.z && e_c === tr.c && e_v ===tr.v) begin
+            $display("[test: %0d]\t a = %0d\t b = %0d\t op = %0d\t y = %0d\t n = %b\t z = %b\t c = %b\t v=%b\t |status: Pass",
+            x, tr.a, tr.b, tr.operation, tr.y, tr.n, tr.z, tr.c,tr.v);
+            x++;
         end
         
-        else
-            $error("[test: %0d]\t a = %0d\t b = %0d\t op = %0d\t y = %0d\t n = %b\t z = %b\t c = %b\t |status: Failed",
-            x, tr.a, tr.b, tr.operation, tr.y, tr.n, tr.z, tr.c);
-        
+        else begin
+            $error("[test: %0d]\t a = %0d\t b = %0d\t op = %0d\t y = %0d\t n = %b\t z = %b\t c = %b\t v = %b\t |status: Failed",
+            x, tr.a, tr.b, tr.operation, tr.y, tr.n, tr.z, tr.c, tr.v);
+            x++;
+        end
         end
         
-        x++;
+        
     endtask
     
 endclass
@@ -208,12 +221,13 @@ module tb_top;
     .y(intf.y), 
     .n(intf.n), 
     .z(intf.z),
-    .c(intf.c));
+    .c(intf.c),
+    .v(intf.v));
    
     testbench tsb(intf);
     
     initial begin
-        intf.clk = 1'b0;
+        intf.clk = 1'b1;
         forever #5 intf.clk = ~intf.clk;
     end
     
