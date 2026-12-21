@@ -97,7 +97,7 @@ The project uses a modular class-based testbench consisting of the following com
 - Signed overflow and carry flag verification
 
 ## Output
-![Console Output](image.png)
+![Console Output](./images/console_output.png)
 
 ## Tools Used
 
