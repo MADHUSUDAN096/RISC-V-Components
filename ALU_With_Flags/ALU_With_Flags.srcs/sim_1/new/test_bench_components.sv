@@ -23,7 +23,7 @@ class transaction;
     rand logic [31:0] a, b;
     randc logic [1:0] operation;
     logic [31:0] y;
-    logic n, z;
+    logic n, z, c;
     
 endclass
 
@@ -96,6 +96,7 @@ class monitor;
         tr.y = intf.y;
         tr.n = intf.n;
         tr.z = intf.z;
+        tr.c = intf.c;
         
         mon2scr.put(tr);
         end
@@ -109,18 +110,20 @@ class scoreboard;
     transaction tr;
     int x = 0;
     logic [31:0] expected;
-    logic e_n, e_z;
+    logic carry;
+    logic e_n, e_z, e_c;
     
     function new(mailbox mbx);
         mon2scr = mbx;
     endfunction
     
     task run();
+        int x = 0;
         repeat(20) begin
         mon2scr.get(tr);
         
         case(tr.operation)
-            2'b00: expected = tr.a + tr.b;
+            2'b00: {carry,expected} = tr.a + tr.b;
             2'b01: expected = tr.a - tr.b;
             2'b10: expected = tr.a & tr.b;
             2'b11: expected = tr.a | tr.b;
@@ -129,16 +132,21 @@ class scoreboard;
         
         e_n = (expected[31]==1);
         e_z = ~|(expected);
+        e_c = (carry==1);
         
-        if(expected === tr.y && e_n == tr.n && e_z == tr.z) begin
-            $display("test: %0d\t Pass",x);
-            x++;
+        if(expected === tr.y && e_n === tr.n && e_z === tr.z && e_c === tr.c) begin
+            $display("[test: %0d]\t a = %0d\t b = %0d\t op = %0d\t y = %0d\t n = %b\t z = %b\t c = %b\t |status: Pass",
+            x, tr.a, tr.b, tr.operation, tr.y, tr.n, tr.z, tr.c);
+            
         end
         
         else
-            $error("Test failed");
+            $error("[test: %0d]\t a = %0d\t b = %0d\t op = %0d\t y = %0d\t n = %b\t z = %b\t c = %b\t |status: Failed",
+            x, tr.a, tr.b, tr.operation, tr.y, tr.n, tr.z, tr.c);
         
         end
+        
+        x++;
     endtask
     
 endclass
@@ -199,7 +207,8 @@ module tb_top;
     .alu_op(intf.alu_op), 
     .y(intf.y), 
     .n(intf.n), 
-    .z(intf.z));
+    .z(intf.z),
+    .c(intf.c));
    
     testbench tsb(intf);
     
