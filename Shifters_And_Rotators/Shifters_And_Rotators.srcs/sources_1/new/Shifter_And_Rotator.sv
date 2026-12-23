@@ -26,16 +26,35 @@
 
 module Barrel_Shifter(
     input [31:0] a,
-    input op,
+    input [1:0] op,
     input [4:0] val,
     output logic [31:0] y
     );
-    
+    logic [31:0] temp;
     
     always_comb begin   
         case(op)
-            1'b0: y = a << val;
-            1'b1: y = a >> val;
+            2'b00: y = a << val; // shift left
+            
+            2'b01: y = a >> val; // shift right
+            
+            2'b10: begin         // ASR
+                temp = a;
+                y = a; // to prevent latching when val = 0
+                for(int i=0;i<val;i++) begin
+                y = {temp[31], temp[31:1]};
+                temp = y;
+                end
+            end
+            
+            2'b11: begin    // ROR
+                temp = a;
+                y = a; // to prevent latch when val = 0
+                for(int i=0;i<val;i++) begin  
+                y =  {temp[0],temp[31:1]};
+                temp = y;
+                end
+            end
             default: y = a;
         endcase
     end

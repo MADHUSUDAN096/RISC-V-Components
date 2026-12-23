@@ -1,7 +1,7 @@
 interface shifter_intf;
     logic [31:0] a;
     logic clk;
-    logic op;
+    logic [1:0] op;
     logic [4:0] val;
     logic [31:0] y;
     

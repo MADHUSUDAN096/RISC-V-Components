@@ -22,7 +22,7 @@
 class transaction;
     rand logic [31:0] a;
     rand logic [4:0] val;
-    randc logic op;
+    randc logic [1:0] op;
     logic [31:0] y;
     
 endclass : transaction
@@ -42,8 +42,8 @@ class generator;
     task run(); 
         repeat(count) begin
             tr = new();
-            tr.randomize() with {val inside {0,1,31};
-            a inside {32'h00000001, 32'h80000000, 32'hFFFFFFFF};};
+            tr.randomize(); // with {val inside {0,1,31};
+            // a inside {32'h00000001, 32'h80000000, 32'hFFFFFFFF};};
             gen2driver.put(tr);
         end
     endtask : run
@@ -112,6 +112,7 @@ endclass : monitor
 class scoreboard;
     transaction tr, expected;
     mailbox #(transaction) mon2scr;
+    logic [31:0] temp;
     
     function new(mailbox #(transaction) mbx);
         mon2scr = mbx;
@@ -126,8 +127,22 @@ class scoreboard;
         expected.op = tr.op;
         
         case(expected.op)
-            1'b0: expected.y = expected.a << expected.val;
-            1'b1: expected.y = expected.a >> expected.val;
+            2'b00: expected.y = expected.a << expected.val; // shift left
+            2'b01: expected.y = expected.a >> expected.val; // shift right
+            2'b10: begin     // ASR
+                    temp = expected.a;
+                    for(int i=0; i<tr.val; i++) begin   
+                        expected.y = {temp[31], temp[31:1]};
+                        temp = expected.y;
+                    end
+                   end
+            2'b11: begin    // ROR
+                    temp = expected.a;
+                    for(int i=0; i<tr.val; i++) begin
+                        expected.y = {temp[0], temp[31:1]};
+                        temp = expected.y;
+                    end
+                   end
             default: expected.y = expected.a;
         endcase
         
