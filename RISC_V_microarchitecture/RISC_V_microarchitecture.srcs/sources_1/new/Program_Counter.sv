@@ -21,15 +21,14 @@
 
 
 module Program_Count(
-    input logic clk,
-    output logic [31:0] pc
+    program_counter pcintf
     );
     
     initial begin   // starting address for instruction memory is zero
-        pc = 32'd0;
+        pcintf.pc = 32'd0;
     end
     
-    always_ff @(posedge clk) begin
-        pc <= pc + 4;
+    always_ff @(posedge pcintf.clk) begin
+        pcintf.pc <= pcintf.pc + 4;
     end
 endmodule

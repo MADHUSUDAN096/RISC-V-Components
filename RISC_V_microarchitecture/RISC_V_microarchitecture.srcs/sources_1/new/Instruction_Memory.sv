@@ -21,13 +21,11 @@
 
 
 module Instruction_Memory(
-    input logic [31:0] address, 
-    output logic [31:0] read_data
+    instr_mem intf
     );
     
-    logic [31:0] instructions [31:0];
-    
-    assign read_data = instructions[address];
+    logic [31:0] instructions [1023:0];
+    assign intf.read_data = instructions[intf.address>>2];
     
     // putting some instruction for testing
     // We are putting instructions directly inside module because currently our instruction memory does not support write operations

@@ -23,7 +23,7 @@
 interface program_counter;
     logic clk;
     logic [31:0] pc;
-    modport datapath(input pc);
+    modport datapath(input pc, output clk);
 endinterface
 
 
@@ -45,12 +45,12 @@ endinterface
 
 interface data_mem;
     logic clk;
-    logic [4:0] addr;
+    logic [31:0] addr;
     logic [31:0] write_data;
     logic write_en;
     logic [31:0] read_data;
     
-    modport datapath(input read_data, output write_data, write_en, addr);
+    modport datapath(input read_data, output write_data, write_en, addr, clk);
 endinterface
 
 
@@ -62,5 +62,5 @@ interface reg_file;
     logic clk;
     logic [31:0] read_data1, read_data2;
     
-    modport datapath(input read_data1, read_data2, output addr_1, addr_2, addr_3, write_data, write_en);
+    modport datapath(input read_data1, read_data2, output addr_1, addr_2, addr_3, write_data, write_en, clk);
 endinterface

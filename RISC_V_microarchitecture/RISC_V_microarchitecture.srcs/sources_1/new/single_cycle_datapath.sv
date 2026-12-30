@@ -21,8 +21,6 @@
 
 
 module single_cycle_datapath(
-     
-    
     input logic clk
     );
     
@@ -32,6 +30,7 @@ module single_cycle_datapath(
     alu_32_bit aluintf();
     data_mem dataintf();
     reg_file regintf();
+    instr_mem instintf();
     
     
     logic [31:0] instr;
@@ -40,7 +39,7 @@ module single_cycle_datapath(
     logic [4:0] rd; // destination register
     logic [2:0] funct3;
     logic [6:0] funct7;
-    logic [7:0] op;
+    logic [6:0] op;
     
     enum {R, I, S, B, U, J, R4, M} instr_type; // here M is added only for default case
     
@@ -68,6 +67,12 @@ module single_cycle_datapath(
             7'd23: instr_type = U;
             7'd55: instr_type = U;
             
+            // B type
+            7'd99: instr_type = B;
+            
+            7'd35: instr_type = S;
+            
+            7'd111: instr_type = J;
             
             default: instr_type = M; // currently assigning M as default
         endcase
@@ -75,21 +80,25 @@ module single_cycle_datapath(
     
     
     
-   
     
     
-    // program counter is connected to instruction memory
-    // FETCH (at posedge clk) program counter changes new instruction fetched
-    Program_Count pc1(pcintf);
-    Instruction_Memory im1(.address(pcintf.pc), .read_data(instr));
+    // FETCH 
+    Program_Count pc1(pcintf); // (at posedge clk) program counter changes new instruction fetched
+    Instruction_Memory im1(instintf);
     register_file regfile(regintf);
     ALU_32 alu(aluintf);
     Data_Memory dm(dataintf);
     
+    
+    // connecting modport signals
+    assign instr = instintf.datapath.read_data;
+    assign instintf.address = pcintf.pc; // program counter is connected to instruction memory
+    
+    
     // connecting the clocks
-    assign pcintf.clk = clk;
-    assign dataintf.clk = clk;
-    assign regintf.clk = clk;
+    assign pcintf.datapath.clk = clk;
+    assign dataintf.datapath.clk = clk;
+    assign regintf.datapath.clk = clk;
     
     
     
@@ -97,14 +106,9 @@ module single_cycle_datapath(
         input logic [31:0] a, b;
         input logic [1:0] alu_op;
         
-        aluintf.srcA = a;
-        aluintf.srcB = b;
-        aluintf.op = alu_op;
-//        y = aluintf.y;
-//        n = aluintf.n;
-//        z = aluintf.z;
-//        c = aluintf.c;
-//        v = aluintf.v;
+        aluintf.datapath.srcA = a;
+        aluintf.datapath.srcB = b;
+        aluintf.datapath.op = alu_op;
    endtask
    
    
@@ -112,12 +116,12 @@ module single_cycle_datapath(
         input logic [31:0] rd;
         input logic [31:0] write_data;
         
-        regintf.addr_3 = rd;
-        regintf.write_data = write_data;
-        regintf.write_en = 1'b1;
-        @(negedge regintf.clk) begin
-            regintf.write_en = 1'b0;
-        end
+        regintf.datapath.addr_3 = rd;
+        regintf.datapath.write_data = write_data;
+        regintf.datapath.write_en = 1'b1;
+//        @(negedge regintf.clk) begin
+//            regintf.write_en = 1'b0;
+//        end
    endtask
         
         
@@ -134,7 +138,7 @@ module single_cycle_datapath(
         case(instr_type) 
             I : begin // I type -> Immediate value :)
                     imm_value = {{20{instr[31]}}, instr[31:20]}; // sign extend operation
-                    regintf.addr_1 = instr[19:15];
+                    regintf.datapath.addr_1 = instr[19:15];
                     funct3 = instr[14:12];
                     funct7 = instr[31:25]; // only when funct3 101 for two conflicting instructions
                     rd = instr[11:7];
@@ -142,8 +146,8 @@ module single_cycle_datapath(
                  
             R : begin // R type -> Register type
                     funct7 = instr[31:25];
-                    regintf.addr_2 = instr[24:20];
-                    regintf.addr_1 = instr[19:15];
+                    regintf.datapath.addr_2 = instr[24:20];
+                    regintf.datapath.addr_1 = instr[19:15];
                     funct3 = instr[14:12];
                     rd = instr[11:7];
                  end   
@@ -187,13 +191,13 @@ module single_cycle_datapath(
             I : begin
                     case(I_instr)
                         lb: begin // alu calculates address and passes to data memory
-                            alu_calc(regintf.addr_1, imm_value, 2'b00); // data memory address has been calculated
-                            dataintf.addr = aluintf.y;
+                            alu_calc(regintf.datapath.addr_1, imm_value, 2'b00); // data memory address has been calculated
+                            dataintf.datapath.addr = aluintf.y;
                             end
                             
                         lw: begin
-                            alu_calc(regintf.addr_1, imm_value, 2'b00);
-                            dataintf.addr = aluintf.y;
+                            alu_calc(regintf.datapath.addr_1, imm_value, 2'b00);
+                            dataintf.datapath.addr = aluintf.y;
                             end
                             
                     endcase
@@ -206,11 +210,14 @@ module single_cycle_datapath(
         
         
     always_ff @(negedge clk) begin
+        regintf.datapath.write_en <= 1'b0;
+        dataintf.datapath.write_en <= 1'b0;
+        
         case(instr_type) 
             I : begin
                     case(I_instr)
-                        lb: reg_write(rd, dataintf.read_data[7:0]);
-                        lw: reg_write(rd, dataintf.read_data);
+                        lb: reg_write(rd, dataintf.datapath.read_data[7:0]);
+                        lw: reg_write(rd, dataintf.datapath.read_data);
                     endcase
                 end
         endcase

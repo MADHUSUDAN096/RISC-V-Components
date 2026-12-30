@@ -22,7 +22,7 @@
 
 module Data_Memory(
     input logic clk, 
-    input logic [4:0] addr, 
+    input logic [31:0] addr, 
     input logic [31:0] write_data, 
     input logic write_en,
     output logic [31:0] read_data
