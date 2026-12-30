@@ -21,11 +21,12 @@
 
 
 module register_file(
-    input logic [4:0] addr_1, addr_2, addr_3, 
-    input logic [31:0] write_data, 
-    input logic write_en, 
-    input logic clk, 
-    output logic [31:0] read_data1, read_data2
+    regfile regintf // earlier used ports now using interfaces
+//    input logic [4:0] addr_1, addr_2, addr_3, 
+//    input logic [31:0] write_data, 
+//    input logic write_en, 
+//    input logic clk, 
+//    output logic [31:0] read_data1, read_data2
     );
     
     // to refer a register there are two naming styles
@@ -54,17 +55,16 @@ module register_file(
     
     // reading is combinational, writing is sequential
     always_comb begin
-        read_data1 = (addr_1 == 5'd0)? 32'd0 : x[addr_1];
-        read_data2 = (addr_2 == 5'd0)? 32'd0 : x[addr_2];
+        regintf.read_data1 = (regintf.addr_1 == 5'd0)? 32'd0 : x[regintf.addr_1];
+        regintf.read_data2 = (regintf.addr_2 == 5'd0)? 32'd0 : x[regintf.addr_2];
     end
     
     
     
-    always_ff @(negedge clk) begin 
-        
-        
-        if(write_en && addr_3 != 0) // register 0 is hardwired to value 0
-            x[addr_3] <= write_data;
+    always_ff @(posedge regintf.clk) begin 
+    
+        if(regintf.write_en && regintf.addr_3 != 0) // register 0 is hardwired to value 0
+            x[regintf.addr_3] <= regintf.write_data;
             
     end
     

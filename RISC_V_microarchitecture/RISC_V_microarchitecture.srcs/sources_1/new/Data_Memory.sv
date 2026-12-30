@@ -40,7 +40,6 @@ module Data_Memory(
     always_ff @(posedge clk) begin
         if(write_en) begin
             memory[addr] <= write_data;
-            read_data <= 32'bxxxx;
         end 
     end
             

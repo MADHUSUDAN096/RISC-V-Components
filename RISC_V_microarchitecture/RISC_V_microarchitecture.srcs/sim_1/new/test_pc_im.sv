@@ -54,7 +54,7 @@ module test_pc_im;
     // testing
     always_ff @(posedge pcintf.clk) begin
         if(imintf.read_data == temp[pcintf.pc>>2])
-            $display("instruction[%0d] = %h\t |PASS",pcintf.pc>>2, imintf.read_data);
+            $display("pc = %0d\t instruction[%0d] = %h\t |PASS",pcintf.pc, pcintf.pc>>2, imintf.read_data);
         
         else 
             $error("FAIL");
