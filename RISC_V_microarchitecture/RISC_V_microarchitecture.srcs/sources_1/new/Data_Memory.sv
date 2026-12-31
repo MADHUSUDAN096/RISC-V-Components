@@ -21,11 +21,12 @@
 
 
 module Data_Memory(
-    input logic clk, 
-    input logic [31:0] addr, 
-    input logic [31:0] write_data, 
-    input logic write_en,
-    output logic [31:0] read_data
+    data_mem intf
+//    input logic clk, 
+//    input logic [31:0] addr, 
+//    input logic [31:0] write_data, 
+//    input logic write_en,
+//    output logic [31:0] read_data
     );
     
     // currently we are making 32 x 32 data memory file
@@ -34,12 +35,12 @@ module Data_Memory(
     // reading is combinational , writing is sequential
     
     always_comb begin
-        read_data <= memory[addr];
+        intf.read_data <= memory[intf.addr];
     end
     
-    always_ff @(posedge clk) begin
-        if(write_en) begin
-            memory[addr] <= write_data;
+    always_ff @(posedge intf.clk) begin
+        if(intf.write_en) begin
+            memory[intf.addr] <= intf.write_data;
         end 
     end
             
