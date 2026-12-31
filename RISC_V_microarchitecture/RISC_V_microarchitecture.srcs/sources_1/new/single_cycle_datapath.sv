@@ -20,6 +20,7 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
+
 module single_cycle_datapath(
     input logic clk
     );
@@ -91,8 +92,9 @@ module single_cycle_datapath(
     
     
     // connecting modport signals
-    assign instr = instintf.datapath.read_data;
     assign instintf.address = pcintf.pc; // program counter is connected to instruction memory
+    assign instr = instintf.datapath.read_data;
+    
     
     
     // connecting the clocks
@@ -119,9 +121,6 @@ module single_cycle_datapath(
         regintf.datapath.addr_3 = rd;
         regintf.datapath.write_data = write_data;
         regintf.datapath.write_en = 1'b1;
-//        @(negedge regintf.clk) begin
-//            regintf.write_en = 1'b0;
-//        end
    endtask
         
         
@@ -182,6 +181,8 @@ module single_cycle_datapath(
                     3'b111: R_instr = andr;
                   endcase
                 end
+                
+            default: $display("Instruction type is M");
         endcase  
         
         
@@ -202,6 +203,8 @@ module single_cycle_datapath(
                             
                     endcase
                 end
+                
+            default: $display("Instruction type not I");
         endcase
     end
     
@@ -209,7 +212,7 @@ module single_cycle_datapath(
     // at clock edge read the instruction from instruction memory
         
         
-    always_ff @(negedge clk) begin
+    always_ff @(posedge clk) begin
         regintf.datapath.write_en <= 1'b0;
         dataintf.datapath.write_en <= 1'b0;
         
@@ -220,6 +223,8 @@ module single_cycle_datapath(
                         lw: reg_write(rd, dataintf.datapath.read_data);
                     endcase
                 end
+                
+            default: $display("Instruction type not I");
         endcase
     end
         
