@@ -21,7 +21,7 @@
 
 
 module register_file(
-    regfile regintf // earlier used ports now using interfaces
+    reg_file regintf // earlier used ports now using interfaces
 //    input logic [4:0] addr_1, addr_2, addr_3, 
 //    input logic [31:0] write_data, 
 //    input logic write_en, 
