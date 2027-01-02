@@ -91,20 +91,17 @@ module single_cycle_datapath(
     Data_Memory dm(dataintf);
     
     
-    // connecting modport signals
-    assign instintf.address = pcintf.pc; // program counter is connected to instruction memory
-    assign instr = instintf.datapath.read_data;
-    
-    
-    
     // connecting the clocks
     assign pcintf.datapath.clk = clk;
     assign dataintf.datapath.clk = clk;
     assign regintf.datapath.clk = clk;
     
     
+    // connecting modport signals
+    assign instintf.address = pcintf.pc; // program counter is connected to instruction memory
+    assign instr = instintf.datapath.read_data;
     
-    task alu_calc;
+      task alu_calc;
         input logic [31:0] a, b;
         input logic [1:0] alu_op;
         
@@ -122,14 +119,12 @@ module single_cycle_datapath(
         regintf.datapath.write_data = write_data;
         regintf.datapath.write_en = 1'b1;
    endtask
-        
-        
     
     
     always_comb begin
         
         op = instr[6:0];
-        
+        imm_value = 32'd0; // default assignment to prevent latches
         // DECODE
         // first recognize the type of instruction that will help to decode
         // instruction also have immediate 12 bit values 
@@ -138,6 +133,7 @@ module single_cycle_datapath(
             I : begin // I type -> Immediate value :)
                     imm_value = {{20{instr[31]}}, instr[31:20]}; // sign extend operation
                     regintf.datapath.addr_1 = instr[19:15];
+                    regintf.datapath.addr_2 = 5'd0;
                     funct3 = instr[14:12];
                     funct7 = instr[31:25]; // only when funct3 101 for two conflicting instructions
                     rd = instr[11:7];
@@ -151,7 +147,14 @@ module single_cycle_datapath(
                     rd = instr[11:7];
                  end   
                  
-            default: $display("Current instruction type is 'M'");
+            default: begin
+                    $display("Current instruction type is 'M'");
+                    regintf.datapath.addr_1 = 5'd0;
+                    regintf.datapath.addr_2 = 5'd0;
+                    rd = 5'd0;
+                    funct3 = 3'd0;
+                    funct7 = 7'd0;
+                    end
         endcase
         
         
@@ -210,9 +213,10 @@ module single_cycle_datapath(
     
     
     // at clock edge read the instruction from instruction memory
+
         
         
-    always_ff @(posedge clk) begin
+   always_ff @(posedge clk) begin
         regintf.datapath.write_en <= 1'b0;
         dataintf.datapath.write_en <= 1'b0;
         
