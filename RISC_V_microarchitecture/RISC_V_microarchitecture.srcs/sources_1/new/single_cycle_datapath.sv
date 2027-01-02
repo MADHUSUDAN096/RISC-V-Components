@@ -45,10 +45,9 @@ module single_cycle_datapath(
     enum {R, I, S, B, U, J, R4, M} instr_type; // here M is added only for default case
     
     // specific instructions inside each instruction class
-    enum {lb, lh, lw, lbu, lhu, addi, slli, slti, sltiu, xori, srli, srai, ori, andi} I_instr;
-    
-    enum {add, sub, sll, slt, sltu, xorr, srl, sra, orr, andr} R_instr; // added suffix r to xor, or and and to prevent token conflicts
-    
+
+    enum {lb, lh, lw, lbu, lhu, addi, slli, slti, sltiu, xori, srli, srai, ori, andi,
+    add, sub, sll, slt, sltu, xorr, srl, sra, orr, andr} curr_instr; // till now it contains I type and R type instructions
     
     
     // Instruction Set Architecture
@@ -101,7 +100,7 @@ module single_cycle_datapath(
     assign instintf.address = pcintf.pc; // program counter is connected to instruction memory
     assign instr = instintf.datapath.read_data;
     
-      task alu_calc;
+   task alu_calc;
         input logic [31:0] a, b;
         input logic [1:0] alu_op;
         
@@ -159,29 +158,32 @@ module single_cycle_datapath(
         
         
         // we have recognized type of instruction now we need to recognize the exact instruction using funct3 and funct7
+        
+        
+        
         case(instr_type) 
             I : begin
                   case(funct3) 
-                    3'b000: I_instr = (op == 7'd3)? lb : addi;  
-                    3'b001: I_instr = (op == 7'd3)? lh : slli;
-                    3'b010: I_instr = (op == 7'd3)? lw : slti;
-                    3'b100: I_instr = (op == 7'd3)? lbu: xori;
-                    3'b101: I_instr = (op == 7'd3)? lhu: (funct7 == 7'd0)? srli : srai;
-                    3'b110: I_instr = ori;
-                    3'b111: I_instr = andi;
+                    3'b000: curr_instr = (op == 7'd3)? lb : addi;  
+                    3'b001: curr_instr = (op == 7'd3)? lh : slli;
+                    3'b010: curr_instr = (op == 7'd3)? lw : slti;
+                    3'b100: curr_instr = (op == 7'd3)? lbu: xori;
+                    3'b101: curr_instr = (op == 7'd3)? lhu: (funct7 == 7'd0)? srli : srai;
+                    3'b110: curr_instr = ori;
+                    3'b111: curr_instr = andi;
                   endcase
                 end
                 
             R : begin
                   case(funct3)
-                    3'b000: R_instr = (funct7 == 7'd0)? add : sub;
-                    3'b001: R_instr = sll;
-                    3'b010: R_instr = slt;
-                    3'b011: R_instr = sltu;
-                    3'b100: R_instr = xorr;
-                    3'b101: R_instr = (funct7 == 7'd0)? srl : sra;
-                    3'b110: R_instr = orr;
-                    3'b111: R_instr = andr;
+                    3'b000: curr_instr = (funct7 == 7'd0)? add : sub;
+                    3'b001: curr_instr = sll;
+                    3'b010: curr_instr = slt;
+                    3'b011: curr_instr = sltu;
+                    3'b100: curr_instr = xorr;
+                    3'b101: curr_instr = (funct7 == 7'd0)? srl : sra;
+                    3'b110: curr_instr = orr;
+                    3'b111: curr_instr = andr;
                   endcase
                 end
                 
@@ -191,9 +193,7 @@ module single_cycle_datapath(
         
         // EXECUTE
         // according to my understanding instruction fetching and writing operation are synchronous rest is asynchronous
-        case(instr_type) 
-            I : begin
-                    case(I_instr)
+        case(curr_instr)
                         lb: begin // alu calculates address and passes to data memory
                             alu_calc(regintf.datapath.addr_1, imm_value, 2'b00); // data memory address has been calculated
                             dataintf.datapath.addr = aluintf.y;
@@ -204,10 +204,6 @@ module single_cycle_datapath(
                             dataintf.datapath.addr = aluintf.y;
                             end
                             
-                    endcase
-                end
-                
-            default: $display("Instruction type not I");
         endcase
     end
     
@@ -222,7 +218,7 @@ module single_cycle_datapath(
         
         case(instr_type) 
             I : begin
-                    case(I_instr)
+                    case(curr_instr)
                         lb: reg_write(rd, dataintf.datapath.read_data[7:0]);
                         lw: reg_write(rd, dataintf.datapath.read_data);
                     endcase
